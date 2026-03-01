@@ -24,4 +24,16 @@ public class StudentController {
     public Student createStudent(@Valid @RequestBody Student student) {
         return studentService.createStudent(student);
     }
+
+    @PutMapping("/{id}")
+    public Student updateStudent(@PathVariable Long id,
+                                 @Valid @RequestBody Student student) {
+        return studentService.updateStudent(id, student);
+    }
+
+    @DeleteMapping("/{id}")
+    public String deleteStudent(@PathVariable Long id) {
+        studentService.deleteStudent(id);
+        return "Student deleted successfully";
+    }
 }

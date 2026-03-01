@@ -1,25 +1,104 @@
-import { useState } from "react";
-
-const students = [
-  { id: 1, roll: "CSE101", name: "Arjun Mehta" },
-  { id: 2, roll: "CSE102", name: "Neha Sharma" },
-  { id: 3, roll: "CSE103", name: "Rohit Das" },
-  { id: 4, roll: "CSE104", name: "Ananya Roy" },
-];
+import { useEffect, useState } from "react";
 
 export default function TakeAttendance() {
+  const [students, setStudents] = useState([]);
   const [mode, setMode] = useState("ONLINE");
+  const [date, setDate] = useState("");
+  const [subject, setSubject] = useState("DBMS");
   const [attendance, setAttendance] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
+
+  // 🔥 Fetch Students
+  useEffect(() => {
+    const fetchStudents = async () => {
+      try {
+        const res = await fetch("http://localhost:8080/api/students");
+        const data = await res.json();
+        setStudents(data);
+      } catch (error) {
+        console.error("Error fetching students:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStudents();
+  }, []);
 
   const markAttendance = (id, value) => {
-    setAttendance({ ...attendance, [id]: value });
+    setAttendance((prev) => ({
+      ...prev,
+      [id]: value,
+    }));
   };
+
+  // 🔥 Save Attendance
+  const handleSaveAttendance = async () => {
+    setMessage("");
+
+    if (!date) {
+      setMessage("Please select a date.");
+      return;
+    }
+
+    if (students.length === 0) {
+      setMessage("No students available.");
+      return;
+    }
+
+    // Convert attendance map to records array
+    const records = students.map((s) => ({
+      studentId: s.id,
+      present: attendance[s.id] === true, // default false if not marked
+    }));
+
+    const payload = {
+      date,
+      subject,
+      mode,
+      records,
+    };
+
+    try {
+      const response = await fetch(
+        "http://localhost:8080/api/attendance",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const data = await response.text();
+
+      if (!response.ok) {
+        throw new Error(data || "Failed to save attendance");
+      }
+
+      setMessage("Attendance saved successfully ✅");
+      setAttendance({});
+    } catch (error) {
+      console.error("Error saving attendance:", error);
+      setMessage(error.message);
+    }
+  };
+
+  if (loading)
+    return <p className="p-6 ml-64 mt-16">Loading students...</p>;
 
   return (
     <div className="p-6 ml-64 mt-16">
       <h2 className="text-2xl font-semibold mb-6">
         Take Attendance
       </h2>
+
+      {/* Message */}
+      {message && (
+        <div className="mb-4 p-3 rounded bg-blue-100 text-blue-700">
+          {message}
+        </div>
+      )}
 
       {/* Controls */}
       <div className="bg-white p-6 rounded-xl shadow mb-6 grid grid-cols-4 gap-4">
@@ -59,6 +138,8 @@ export default function TakeAttendance() {
           </label>
           <input
             type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
             className="mt-2 w-full border rounded-lg p-2"
           />
         </div>
@@ -68,7 +149,11 @@ export default function TakeAttendance() {
           <label className="text-sm text-slate-500">
             Subject
           </label>
-          <select className="mt-2 w-full border rounded-lg p-2">
+          <select
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            className="mt-2 w-full border rounded-lg p-2"
+          >
             <option>DBMS</option>
             <option>OS</option>
             <option>CN</option>
@@ -78,7 +163,10 @@ export default function TakeAttendance() {
 
         {/* Save */}
         <div className="flex items-end">
-          <button className="w-full bg-primary text-white py-2 rounded-lg hover:bg-blue-700">
+          <button
+            onClick={handleSaveAttendance}
+            className="w-full bg-primary text-white py-2 rounded-lg hover:bg-blue-700"
+          >
             Save Attendance
           </button>
         </div>
@@ -99,7 +187,7 @@ export default function TakeAttendance() {
               <div>
                 <p className="font-medium">{s.name}</p>
                 <p className="text-sm text-slate-500">
-                  {s.roll}
+                  {s.rollNo}
                 </p>
               </div>
 

@@ -9,4 +9,8 @@ public interface StudentService {
     List<Student> getAllStudents();
 
     Student createStudent(Student student);
+
+    Student updateStudent(Long id, Student student);
+
+    void deleteStudent(Long id);
 }

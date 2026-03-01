@@ -36,4 +36,38 @@ public class StudentServiceImpl implements StudentService {
         return studentRepository.save(student);
     }
 
+    @Override
+    public Student updateStudent(Long id, Student student) {
+
+        Student existingStudent = studentRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Student not found"));
+
+        // Check if rollNo is being changed and already exists
+        if (!existingStudent.getRollNo().equals(student.getRollNo()) &&
+                studentRepository.existsByRollNo(student.getRollNo())) {
+            throw new RuntimeException("Roll number already exists");
+        }
+
+        // Check if email is being changed and already exists
+        if (!existingStudent.getEmail().equals(student.getEmail()) &&
+                studentRepository.existsByEmail(student.getEmail())) {
+            throw new RuntimeException("Email already exists");
+        }
+
+        existingStudent.setRollNo(student.getRollNo());
+        existingStudent.setName(student.getName());
+        existingStudent.setEmail(student.getEmail());
+        existingStudent.setStatus(student.getStatus());
+
+        return studentRepository.save(existingStudent);
+    }
+
+    @Override
+    public void deleteStudent(Long id) {
+
+        Student student = studentRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Student not found"));
+
+        studentRepository.delete(student);
+    }
 }

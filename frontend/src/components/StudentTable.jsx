@@ -1,75 +1,59 @@
-const students = [
-  {
-    roll: "CSE101",
-    name: "Arjun Mehta",
-    attended: 22,
-    total: 25,
-  },
-  {
-    roll: "CSE102",
-    name: "Neha Sharma",
-    attended: 20,
-    total: 25,
-  },
-  {
-    roll: "CSE103",
-    name: "Rohit Das",
-    attended: 18,
-    total: 25,
-  },
-];
+import React, { useEffect, useState } from "react";
 
 export default function StudentTable() {
+  const [students, setStudents] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("http://localhost:8080/api/students")
+      .then((res) => res.json())
+      .then((data) => {
+        setStudents(data);
+        setLoading(false);
+      });
+  }, []);
+
+  if (loading) return <p>Loading...</p>;
+
   return (
     <div className="bg-white p-6 rounded-xl shadow mt-6">
-      <div className="flex justify-between items-center mb-4">
-        <h3 className="font-semibold text-lg">
-          Student Attendance Report
-        </h3>
-
-        <button className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-blue-700">
-          Download Report
-        </button>
-      </div>
+      <h3 className="font-semibold text-lg mb-4">
+        Student List
+      </h3>
 
       <table className="w-full border-collapse">
         <thead>
           <tr className="text-left text-slate-500 border-b">
-            <th className="py-2">Roll No</th>
+            <th className="py-2">ID</th>
+            <th>Roll No</th>
             <th>Name</th>
-            <th>Attended</th>
-            <th>Total Classes</th>
-            <th>Percentage</th>
+            <th>Email</th>
+            <th>Status</th>
+            <th>Created At</th>
           </tr>
         </thead>
 
         <tbody>
-          {students.map((s) => {
-            const percent = Math.round(
-              (s.attended / s.total) * 100
-            );
-
-            return (
-              <tr
-                key={s.roll}
-                className="border-b hover:bg-slate-50"
+          {students.map((s) => (
+            <tr key={s.id} className="border-b hover:bg-slate-50">
+              <td className="py-3">{s.id}</td>
+              <td>{s.rollNo}</td>
+              <td>{s.name}</td>
+              <td>{s.email}</td>
+              <td
+                className={`font-semibold ${
+                  s.status === "ACTIVE"
+                    ? "text-green-600"
+                    : "text-red-500"
+                }`}
               >
-                <td className="py-3">{s.roll}</td>
-                <td>{s.name}</td>
-                <td>{s.attended}</td>
-                <td>{s.total}</td>
-                <td
-                  className={`font-semibold ${
-                    percent >= 75
-                      ? "text-green-600"
-                      : "text-red-500"
-                  }`}
-                >
-                  {percent}%
-                </td>
-              </tr>
-            );
-          })}
+                {s.status}
+              </td>
+              <td>
+                {new Date(s.createdAt).toLocaleString()}
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
